@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', 'Noto Sans Tamil', system-ui, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-earth-cream text-stone-900 dark:bg-earth-charcoal dark:text-stone-100 transition-colors duration-200;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-white/80 dark:bg-earth-clayDark/85 backdrop-blur-md border border-stone-200/80 dark:border-stone-800/80 rounded-2xl shadow-soft;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-earth-terracotta to-amber-700 hover:from-earth-terracottaDark hover:to-amber-800 shadow-glow transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl font-medium bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-100 border border-stone-200 dark:border-stone-700 transition-all active:scale-[0.98];
+  }
+
+  .input-field {
+    @apply w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-900/90 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-earth-terracotta/50 focus:border-earth-terracotta transition;
+  }
+}

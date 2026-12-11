@@ -1,0 +1,288 @@
+{
+  "info": {
+    "name": "Kottravai ERP API Collection",
+    "_postman_id": "a7b8c9d0-1234-4567-8901-kottravaierp",
+    "description": "Multi-portal backend API collection for Kottravai ERP (Company, Cluster User, Customer, Super Admin, and AI Service).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "aiUrl", "value": "http://localhost:8000" },
+    { "key": "companyToken", "value": "" },
+    { "key": "clusterToken", "value": "" },
+    { "key": "customerToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "companyId", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "requestId", "value": "" },
+    { "key": "orderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth Portals",
+      "item": [
+        {
+          "name": "Register Company",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept-Language", "value": "ta" }
+            ],
+            "url": "{{baseUrl}}/auth/company/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vellore Eco Clay Works\",\n  \"email\": \"vellore@ecoclay.in\",\n  \"password\": \"Company@123\",\n  \"address\": \"10 Craft Road, Vellore\",\n  \"phone\": \"+91-9840099900\",\n  \"gstNumber\": \"33AAACV9999D1Z1\",\n  \"description\": \"Eco clay supplier\",\n  \"preferredLanguage\": \"ta\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Company",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/company/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"kaveri@suppliers.in\",\n  \"password\": \"Company@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Cluster User (Pottery)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/user/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pottery@kottravai.ai\",\n  \"password\": \"Cluster@123\",\n  \"clusterId\": \"pottery\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/customer/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Divya S\",\n  \"email\": \"divya@example.com\",\n  \"phone\": \"+91-9884012345\",\n  \"password\": \"Customer@123\",\n  \"address\": \"Chennai\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Customer (CUS-0001)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/customer/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerCode\": \"CUS-0001\",\n  \"password\": \"Customer@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Super Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/admin/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@kottravai.ai\",\n  \"password\": \"KottravaiAdmin@2026\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Company & Products",
+      "item": [
+        {
+          "name": "List Companies",
+          "request": { "method": "GET", "url": "{{baseUrl}}/companies?page=1&limit=10" }
+        },
+        {
+          "name": "Create Company Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/company/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nameEn\": \"Fine River Clay\",\n  \"nameTa\": \"நதி வண்டல் களிமண்\",\n  \"category\": \"clay\",\n  \"unit\": \"kg\",\n  \"price\": 30,\n  \"stockQuantity\": 500,\n  \"isRawMaterial\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Flow 1 - Raw Material Stock Requests",
+      "item": [
+        {
+          "name": "Cluster Creates Stock Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{clusterToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/stock-requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": \"{{companyId}}\",\n  \"items\": [\n    {\n      \"companyProductId\": \"{{productId}}\",\n      \"targetCategoryKey\": \"clay\",\n      \"quantity\": 50,\n      \"unit\": \"kg\"\n    }\n  ],\n  \"notes\": \"Urgent batch requirement\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Company Accepts Stock Request (Transaction)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/stock-requests/{{requestId}}/respond",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"accept\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Flow 2 - Customer Orders",
+      "item": [
+        {
+          "name": "Browse Catalog",
+          "request": { "method": "GET", "url": "{{baseUrl}}/customer/catalog?isRawMaterial=false" }
+        },
+        {
+          "name": "Estimate Order Price",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/customer/orders/estimate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": \"{{companyId}}\",\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 2 }]\n}"
+            }
+          }
+        },
+        {
+          "name": "Place Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/customer/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": \"{{companyId}}\",\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 2 }],\n  \"shippingAddress\": \"12 Anna Nagar, Chennai\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Company Accepts Order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/company/orders/{{orderId}}/respond",
+            "body": { "mode": "raw", "raw": "{ \"action\": \"accept\" }" }
+          }
+        },
+        {
+          "name": "Company Updates Order Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/company/orders/{{orderId}}/status",
+            "body": { "mode": "raw", "raw": "{ \"status\": \"in_production\", \"note\": \"Crafting started\" }" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Cluster ERP Modules",
+      "item": [
+        {
+          "name": "Get Cluster Config",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{clusterToken}}" }],
+            "url": "{{baseUrl}}/erp/config"
+          }
+        },
+        {
+          "name": "List Cluster Stock & Cost Per Unit",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{clusterToken}}" }],
+            "url": "{{baseUrl}}/erp/stock"
+          }
+        },
+        {
+          "name": "Add Load Resource (Firing)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{clusterToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/erp/stock",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryKey\": \"firing_resources\",\n  \"nameEn\": \"Kiln Firewood Load\",\n  \"nameTa\": \"சூளை விறகு சுமை\",\n  \"loadCount\": 1,\n  \"totalCost\": 1400\n}"
+            }
+          }
+        },
+        {
+          "name": "Get P&L Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{clusterToken}}" }],
+            "url": "{{baseUrl}}/erp/finance/pnl"
+          }
+        },
+        {
+          "name": "Export Stock Report CSV",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{clusterToken}}" }],
+            "url": "{{baseUrl}}/erp/reports/stock?format=csv"
+          }
+        },
+        {
+          "name": "AI Profit/Loss Analysis",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{clusterToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/erp/ai/profit-loss-analysis",
+            "body": { "mode": "raw", "raw": "{}" }
+          }
+        }
+      ]
+    }
+  ]
+}
