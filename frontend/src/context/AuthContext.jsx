@@ -1,13 +1,27 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+} from 'react';
+
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
 
+const TOKEN_KEY = 'kottravai_token';
+const USER_KEY = 'kottravai_user';
+
 function decodeJwtPayload(token) {
   try {
-    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(base64));
+    const payload = token.split('.')[1]
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+
+    return JSON.parse(atob(payload));
   } catch {
     return null;
   }
@@ -15,72 +29,141 @@ function decodeJwtPayload(token) {
 
 function isTokenExpired(token) {
   const payload = decodeJwtPayload(token);
+
   if (!payload?.exp) return false;
+
   return Date.now() >= payload.exp * 1000;
 }
 
 export function AuthProvider({ children }) {
   const { i18n } = useTranslation();
+
   const [token, setToken] = useState(() => {
-    const stored = localStorage.getItem('kottravai_token');
+    const stored = localStorage.getItem(TOKEN_KEY);
+
     if (stored && isTokenExpired(stored)) {
-      localStorage.removeItem('kottravai_token');
-      localStorage.removeItem('kottravai_user');
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
       return null;
     }
+
     return stored;
   });
 
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    try {
+      const stored = localStorage.getItem(USER_KEY);
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  });
+
   const [authLoading, setAuthLoading] = useState(true);
 
+  const authVersion = useRef(0);
+
   const clearLocalSession = useCallback(() => {
-    localStorage.removeItem('kottravai_token');
-    localStorage.removeItem('kottravai_user');
+    authVersion.current += 1;
+
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+
     setToken(null);
     setUser(null);
   }, []);
 
+  const loginSession = useCallback((newToken, userData) => {
+    authVersion.current += 1;
+
+    if (newToken) {
+      if (isTokenExpired(newToken)) {
+        clearLocalSession();
+        return;
+      }
+
+      localStorage.setItem(TOKEN_KEY, newToken);
+      setToken(newToken);
+    }
+
+    if (userData) {
+      localStorage.setItem(
+        USER_KEY,
+        JSON.stringify(userData)
+      );
+
+      setUser(userData);
+    }
+
+    setAuthLoading(false);
+  }, [clearLocalSession]);
+
   const logout = useCallback(async () => {
     try {
-      await api.post('/auth/logout', {}, { skipToast: true, skipUnauthorizedEvent: true });
-    } catch {
-      // ignore network errors during logout
+      await api.post(
+        '/auth/logout',
+        {},
+        {
+          skipToast: true,
+          skipUnauthorizedEvent: true,
+        }
+      );
+    } catch (error) {
+      console.error('Logout request failed:', error.message);
     } finally {
       clearLocalSession();
     }
   }, [clearLocalSession]);
 
-  const loginSession = useCallback((newToken, userData) => {
-    if (newToken) {
-      localStorage.setItem('kottravai_token', newToken);
-      setToken(newToken);
-    } else {
-      localStorage.removeItem('kottravai_token');
-      setToken(null);
-    }
-    setUser(userData);
-  }, []);
-
   const updateUserState = useCallback((updatedFields) => {
-    setUser((prev) => (prev ? { ...prev, ...updatedFields } : updatedFields));
+    setUser((previous) => {
+      if (!previous) return updatedFields;
+
+      const updated = {
+        ...previous,
+        ...updatedFields,
+      };
+
+      localStorage.setItem(
+        USER_KEY,
+        JSON.stringify(updated)
+      );
+
+      return updated;
+    });
   }, []);
 
-  // Verify existing HttpOnly cookie or Bearer session on mount / browser refresh
+  // Restore the existing session.
   useEffect(() => {
     let active = true;
+    const requestVersion = authVersion.current;
+
     async function restoreSession() {
-      setAuthLoading(true);
       try {
-        const res = await api.get('/auth/me', {
+        const response = await api.get('/auth/me', {
           skipToast: true,
           skipUnauthorizedEvent: true,
         });
-        if (active && res.data?.data) {
-          setUser(res.data.data);
+
+        if (
+          active &&
+          requestVersion === authVersion.current &&
+          response.data?.data
+        ) {
+          const restoredUser = response.data.data;
+
+          setUser(restoredUser);
+
+          localStorage.setItem(
+            USER_KEY,
+            JSON.stringify(restoredUser)
+          );
         }
-      } catch {
-        if (active) {
+      } catch (error) {
+        if (
+          active &&
+          requestVersion === authVersion.current
+        ) {
           clearLocalSession();
         }
       } finally {
@@ -89,32 +172,51 @@ export function AuthProvider({ children }) {
         }
       }
     }
+
     restoreSession();
+
     return () => {
       active = false;
     };
   }, [clearLocalSession]);
 
-  // Auto-logout on JWT expiry or 401 from API
+  // Handle expired tokens and unauthorized requests.
   useEffect(() => {
-    const onUnauthorized = () => clearLocalSession();
-    window.addEventListener('kottravai:unauthorized', onUnauthorized);
+    const handleUnauthorized = () => {
+      clearLocalSession();
+    };
 
-    let timer = null;
+    window.addEventListener(
+      'kottravai:unauthorized',
+      handleUnauthorized
+    );
+
+    let timer;
+
     if (token) {
       const payload = decodeJwtPayload(token);
+
       if (payload?.exp) {
-        const msUntilExpiry = payload.exp * 1000 - Date.now();
-        if (msUntilExpiry <= 0) {
+        const remaining =
+          payload.exp * 1000 - Date.now();
+
+        if (remaining <= 0) {
           clearLocalSession();
         } else {
-          timer = setTimeout(clearLocalSession, Math.min(msUntilExpiry, 2147483647));
+          timer = setTimeout(
+            clearLocalSession,
+            Math.min(remaining, 2147483647)
+          );
         }
       }
     }
 
     return () => {
-      window.removeEventListener('kottravai:unauthorized', onUnauthorized);
+      window.removeEventListener(
+        'kottravai:unauthorized',
+        handleUnauthorized
+      );
+
       if (timer) clearTimeout(timer);
     };
   }, [token, clearLocalSession]);
@@ -122,12 +224,21 @@ export function AuthProvider({ children }) {
   const changeLanguage = useCallback(
     async (lang) => {
       localStorage.setItem('kottravai_lang', lang);
+
       await i18n.changeLanguage(lang);
+
       if (user) {
         try {
-          await api.patch('/auth/language', { preferredLanguage: lang }, { skipToast: true });
-        } catch {
-          // ignore if offline or unauthenticated
+          await api.patch(
+            '/auth/language',
+            { preferredLanguage: lang },
+            { skipToast: true }
+          );
+        } catch (error) {
+          console.error(
+            'Language update failed:',
+            error.message
+          );
         }
       }
     },
@@ -155,3 +266,4 @@ export function AuthProvider({ children }) {
 export function useAuth() {
   return useContext(AuthContext);
 }
+
