@@ -7,6 +7,7 @@ import { SocketProvider } from './context/SocketContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import { SkeletonGrid } from './components/FeedbackStates';
 
+
 const LandingPage = lazy(() => import('./pages/Landing/LandingPage'));
 const CompanyAuthPage = lazy(() => import('./pages/Auth/CompanyAuthPage'));
 const UserLoginPage = lazy(() => import('./pages/Auth/UserLoginPage'));
@@ -14,10 +15,10 @@ const CustomerAuthPage = lazy(() => import('./pages/Auth/CustomerAuthPage'));
 const AdminAuthPage = lazy(() => import('./pages/Auth/AdminAuthPage'));
 const AdminDashboard = lazy(() => import('./pages/Admin/AdminDashboard'));
 
-const CompanyLayout = lazy(() => import('./pages/Company/CompanyLayout'));
-const CompanyDashboard = lazy(() => import('./pages/Company/CompanyDashboard'));
-const CompanyRequests = lazy(() => import('./pages/Company/CompanyRequests'));
-const CompanyAnalytics = lazy(() => import('./pages/Company/CompanyAnalytics'));
+const CompanyLayout = lazy(() => import('./pages/company/CompanyLayout'));
+const CompanyDashboard = lazy(() => import('./pages/company/CompanyDashboard'));
+const CompanyRequests = lazy(() => import('./pages/company/CompanyRequests'));
+const CompanyAnalytics = lazy(() => import('./pages/company/CompanyAnalytics'));
 
 const ErpLayout = lazy(() => import('./pages/Artisan/ErpLayout'));
 const ErpHome = lazy(() => import('./pages/Artisan/ErpHome'));
