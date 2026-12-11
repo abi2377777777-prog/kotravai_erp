@@ -1,3 +1,4 @@
+
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
@@ -20,8 +21,11 @@ export function SocketProvider({ children }) {
       setUnreadCount(0);
       return;
     }
+
     try {
-      const res = await api.get('/notifications?limit=20', { skipToast: true });
+      const res = await api.get('/notifications?limit=20', {
+        skipToast: true,
+      });
       setNotifications(res.data?.data?.notifications || []);
       setUnreadCount(res.data?.data?.unreadCount || 0);
     } catch {
@@ -31,8 +35,20 @@ export function SocketProvider({ children }) {
 
   const markAsRead = useCallback(async (id) => {
     try {
-      await api.patch(`/notifications/${id}/read`, {}, { skipToast: true });
-      setNotifications((prev) => prev.map((n) => (n._id === id || n.id === id ? { ...n, isRead: true } : n)));
+      await api.patch(
+        `/notifications/${id}/read`,
+        {},
+        { skipToast: true }
+      );
+
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n._id === id || n.id === id
+            ? { ...n, isRead: true }
+            : n
+        )
+      );
+
       setUnreadCount((c) => Math.max(0, c - 1));
     } catch {
       // ignore
@@ -44,11 +60,12 @@ export function SocketProvider({ children }) {
   }, [fetchNotifications]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      return undefined;
-    }
+    if (!isAuthenticated) return undefined;
 
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+    const socketUrl =
+      import.meta.env.VITE_SOCKET_URL ||
+      'https://kotravai-erp.onrender.com';
+
     const sock = io(socketUrl, {
       withCredentials: true,
       auth: token ? { token } : undefined,
@@ -57,11 +74,25 @@ export function SocketProvider({ children }) {
 
     sock.on('notification:new', (payload) => {
       const lang = i18n.language || 'en';
-      const msg = payload?.messages?.[lang] || payload?.messages?.en || 'New notification';
+      const msg =
+        payload?.messages?.[lang] ||
+        payload?.messages?.en ||
+        'New notification';
+
       toast.success(msg, { icon: '🔔' });
-      setNotifications((prev) => [{ ...payload, _id: payload.id, isRead: false }, ...prev]);
+
+      setNotifications((prev) => [
+        { ...payload, _id: payload.id, isRead: false },
+        ...prev,
+      ]);
+
       setUnreadCount((c) => c + 1);
-      window.dispatchEvent(new CustomEvent('kottravai:notification', { detail: payload }));
+
+      window.dispatchEvent(
+        new CustomEvent('kottravai:notification', {
+          detail: payload,
+        })
+      );
     });
 
     setSocket(sock);

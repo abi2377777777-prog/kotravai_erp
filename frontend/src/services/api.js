@@ -1,3 +1,10 @@
+
+import axios from 'axios';
+import toast from 'react-hot-toast';
+import i18n from '../i18n';
+
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
+
 const api = axios.create({
   baseURL: API_BASE,
   timeout: 15000,
@@ -6,15 +13,12 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem(
-      'kottravai_token'
-    );
+    const token = localStorage.getItem('kottravai_token');
 
     config.headers = config.headers || {};
 
     if (token) {
-      config.headers.Authorization =
-        `Bearer ${token}`;
+      config.headers.Authorization = `Bearer ${token}`;
     }
 
     const lang =
@@ -31,7 +35,6 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => response,
-
   (error) => {
     const status = error.response?.status;
     const data = error.response?.data;
